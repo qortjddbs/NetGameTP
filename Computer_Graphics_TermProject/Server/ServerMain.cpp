@@ -695,6 +695,11 @@ int main(int argc, char* argv[])
 	g_listenSock = socket(AF_INET, SOCK_STREAM, 0);
 	if (g_listenSock == INVALID_SOCKET) err_quit("socket()");
 
+	// 서버를 끄자마자 다시 켜도 bind 실패하지 않게 (포트 재사용)
+	BOOL optval = TRUE;
+	retval = setsockopt(g_listenSock, SOL_SOCKET, SO_REUSEADDR, (const char*)&optval, sizeof(optval));
+	if (retval == SOCKET_ERROR) err_quit("setsockopt(SO_REUSEADDR)");
+
 	// bind()
 	struct sockaddr_in serveraddr;
 	memset(&serveraddr, 0, sizeof(serveraddr));
@@ -744,6 +749,18 @@ int main(int argc, char* argv[])
 		inet_ntop(AF_INET, &clientaddr.sin_addr, addr, sizeof(addr));
 		printf("\n[TCP 서버] 클라이언트 접속: IP 주소=%s, 포트 번호=%d\n",
 			addr, ntohs(clientaddr.sin_port));
+
+		// 상대가 갑자기 사라져도 끊김을 감지하게
+		BOOL keepAlive = TRUE;
+		if (setsockopt(client_sock, SOL_SOCKET, SO_KEEPALIVE, (const char*)&keepAlive, sizeof(keepAlive)) == SOCKET_ERROR)
+			err_display("setsockopt(SO_KEEPALIVE)");
+
+#if NAGLE_OFF
+		// 테스트용: Nagle 끄기 (작은 패킷 즉시 전송)
+		BOOL noDelay = TRUE;
+		if (setsockopt(client_sock, IPPROTO_TCP, TCP_NODELAY, (const char*)&noDelay, sizeof(noDelay)) == SOCKET_ERROR)
+			err_display("setsockopt(TCP_NODELAY)");
+#endif
 
 		int id = AssignPlayerId(client_sock);
 		if (id == -1) {

@@ -4,6 +4,7 @@
 #define SERVER_PORT   9000
 #define MAX_PLAYER    3
 #define NAME_LEN      16
+#define NAGLE_OFF     0             // 1 = Nagle 끔 / 0 = Nagle 켬
 
 // ===== 패킷 종류 =====
 enum PACKET_TYPE : unsigned char {

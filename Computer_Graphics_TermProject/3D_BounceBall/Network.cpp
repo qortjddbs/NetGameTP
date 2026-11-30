@@ -50,6 +50,13 @@ bool ConnectServer(const char* ip)
     addr.sin_port = htons(SERVER_PORT);
     inet_pton(AF_INET, ip, &addr.sin_addr);
 
+    BOOL keepAlive = TRUE;
+    setsockopt(g_sock, SOL_SOCKET, SO_KEEPALIVE, (const char*)&keepAlive, sizeof(keepAlive));
+#if NAGLE_OFF
+    BOOL noDelay = TRUE;
+    setsockopt(g_sock, IPPROTO_TCP, TCP_NODELAY, (const char*)&noDelay, sizeof(noDelay));
+#endif
+
     if (connect(g_sock, (sockaddr*)&addr, sizeof(addr)) == SOCKET_ERROR) {
         printf("Failed to connect to server (%d)\n", WSAGetLastError());
         closesocket(g_sock);
