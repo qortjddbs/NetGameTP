@@ -552,7 +552,7 @@ void GameWorld::onStarResult(const SC_STAR_RESULT_PACKET& packet)
 	const int id = packet.id;
 	const int count = packet.starCount;
 
-	if (id < 0 || id > MAX_PLAYER) return;
+	if (id < 0 || id >= MAX_PLAYER) return;
 	if (count < 0 || count > static_cast<int>(STAR_COUNT)) return;
 
 	printf("[StarResult] id=%d, success=%d, count=%d\n", id, static_cast<int>(packet.success), count);
@@ -1429,8 +1429,7 @@ void GameWorld::processNetEvents()
 
 		switch (ev.type) {
 		case SC_STAR_RESULT:
-			// onStarResult((SC_STAR_RESULT_PACKET*)ev.data);
-			std::cout << "[EVENT] star result" << std::endl;
+			onStarResult((SC_STAR_RESULT_PACKET*)ev.data);
 			break;
 		case SC_ITEM_RESULT:
 			onItemResult(*(SC_ITEM_RESULT_PACKET*)ev.data);
