@@ -1429,7 +1429,7 @@ void GameWorld::processNetEvents()
 
 		switch (ev.type) {
 		case SC_STAR_RESULT:
-			onStarResult((SC_STAR_RESULT_PACKET*)ev.data);
+			onStarResult(*(SC_STAR_RESULT_PACKET*)ev.data);
 			break;
 		case SC_ITEM_RESULT:
 			onItemResult(*(SC_ITEM_RESULT_PACKET*)ev.data);
