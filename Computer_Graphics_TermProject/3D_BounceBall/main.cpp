@@ -194,6 +194,10 @@ void main(int argc, char** argv)
 	// 종료 시 정리
 	atexit([]() {
 		std::cout << "Cleaning up..." << std::endl;
+		// 네트워크 정리: 소켓 닫기 → 수신 스레드 종료 대기 → WSACleanup
+		if (g_sock != INVALID_SOCKET) {
+			CloseNet();
+		}
 		if (gameWorld) {
 			delete gameWorld;
 			gameWorld = nullptr;

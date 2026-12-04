@@ -740,7 +740,7 @@ void GameWorld::draw()
 	drawUI();		// UI 그리기
 }
 
-// 새로운 함수: UI 그리기
+// UI 그리기
 void GameWorld::drawUI()
 {
 	if (gameState_ != GameState::PLAYING && gameState_ != GameState::COUNTDOWN) return;
@@ -808,6 +808,31 @@ void GameWorld::drawUI()
 		std::string starText = "Stars: " + std::to_string(collectedStars_) + "/" + std::to_string(totalStars_);
 		for (char c : starText) {
 			glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, c);
+		}
+	}
+
+	// 적용 중인 아이템 효과와 남은 시간 (오른쪽 위)
+	if (gameState_ == GameState::PLAYING) {
+		const char* effectName[(int)ITEM_TYPE::COUNT] = { "FLYING", "BLIND", "SLOW" };
+		const float effectColor[(int)ITEM_TYPE::COUNT][3] = {
+			{ 0.3f, 0.8f, 1.0f },     // FLYING: 하늘색 (아이템 상자 색과 같게)
+			{ 0.8f, 0.5f, 1.0f },     // BLIND : 연보라 (검은 화면 위에서도 보이게 밝게)
+			{ 1.0f, 0.5f, 0.0f },     // SLOW  : 주황
+		};
+
+		float y = windowHeight - 30.0f;
+		for (int i = 0; i < (int)ITEM_TYPE::COUNT; ++i) {
+			if (effectTime_[i] <= 0.0f) continue;       // 꺼진 효과는 안 그림
+
+			char text[32];
+			sprintf_s(text, sizeof(text), "%s %.1fs", effectName[i], effectTime_[i]);
+
+			glColor3f(effectColor[i][0], effectColor[i][1], effectColor[i][2]);
+			glRasterPos2f(windowWidth - 150.0f, y);
+			for (const char* c = text; *c != '\0'; ++c) {
+				glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *c);
+			}
+			y -= 25.0f;                                 // 효과가 여러 개면 한 줄씩 아래로
 		}
 	}
 
