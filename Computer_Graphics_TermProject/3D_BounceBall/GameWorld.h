@@ -7,6 +7,7 @@
 #include <vector>
 #include <array>
 #include "PathTrace.h"
+#include <string>
 
 enum class GameState {
 	TITLE,
@@ -142,9 +143,21 @@ public:
 	void  startCountdown(float sec) { gameState_ = GameState::COUNTDOWN; countdownTime_ = sec; }
 	float getCountdownTime() const { return countdownTime_; }
 
+	void onTitleKey(unsigned char key);
+
 private:
 	bool  isReady_ = false;
 	float countdownTime_ = 0.0f;
 
 	void onGameEnd(const SC_GAME_END_PACKET& packet);
+
+	void drawTitleInput();
+	void tryConnect();
+
+	std::string inputIp_ = "";
+	std::string inputName_;
+	int         inputField_ = 0;          // 0: IP, 1: 닉네임
+	std::string titleMsg_;                // 안내/에러 메시지
+	bool        waitingLogin_ = false;
+	DWORD       loginStartTime_ = 0;
 };
