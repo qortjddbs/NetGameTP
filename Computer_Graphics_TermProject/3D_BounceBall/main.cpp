@@ -102,7 +102,6 @@ char* filetobuf(const char* file)
 void main(int argc, char** argv)
 {
 	InitNet();
-	atexit(CloseNet);
 
 	glutInit(&argc, argv);
 	glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);
