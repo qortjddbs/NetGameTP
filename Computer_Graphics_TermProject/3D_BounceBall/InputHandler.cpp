@@ -52,16 +52,17 @@ void InputHandler::handleKeyboard(unsigned char key, int x, int y)
 
 	// 타이틀 / 로비: 아직 맵에 들어가기 전
 	if (state == GameState::TITLE || state == GameState::LOBBY) {
-		if (key == ' ') { // 혼자 테스트 용: 스페이스바 누르면 반드시 그냥 시작, 나중에 삭제
-			gameWorld_->startGame();
-			return;
-		}
-
 		if (key == '\r') {			// Enter
 			if (state == GameState::TITLE) {
 				gameWorld_->enterLobby();
 			}
 			else if (state == GameState::LOBBY) {
+				// 오프라인(IP 0): 서버가 없으니 바로 시작
+				if (g_sock == INVALID_SOCKET) {
+					gameWorld_->startGame();
+					return;
+				}
+				// 온라인: 준비 상태를 서버에 알리고 3명이 다 준비되면 서버가 시작
 				bool ready = gameWorld_->toggleReady();
 				SendReady(ready);
 				std::cout << "Ready: " << (ready ? "ON" : "OFF") << std::endl;
@@ -73,6 +74,7 @@ void InputHandler::handleKeyboard(unsigned char key, int x, int y)
 		}
 		return;
 	}
+
 
 	// 카운트다운: 입력 무시
 	if (state == GameState::COUNTDOWN) {
@@ -304,8 +306,8 @@ void InputHandler::handleGameKeys(unsigned char key)
 
 	case 'x':
 	case 'X':
-		gameWorld_->reset(true);
-		std::cout << "Game Reset! Score: " << gameWorld_->getScore() << std::endl;
+		gameWorld_->respawn();
+		std::cout << "Respawn at save point" << std::endl;
 		break;
 	}
 }

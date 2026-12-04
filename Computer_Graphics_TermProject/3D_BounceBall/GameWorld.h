@@ -25,6 +25,7 @@ public:
 	void initialize();
 	void cleanup();
 	void reset(bool inputX = false);
+	void respawn();
 
 	void update(float deltaTime);
 	void draw();
