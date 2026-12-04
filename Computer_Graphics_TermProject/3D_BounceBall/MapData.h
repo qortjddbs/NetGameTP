@@ -24,13 +24,17 @@ struct ItemData {
     float x, y, z;
 };
 
-const unsigned int ITEM_COUNT = 6;
+const unsigned int ITEM_COUNT = 9;
 const float ITEM_RADIUS_CHECK = 3.0f;
 const ItemData ITEM_LIST[ITEM_COUNT] = {
-    { ITEM_TYPE::FLYING,      0.0f,  1.0f,  -25.0f },
-    { ITEM_TYPE::ENEMY_BLIND, 0.0f,  3.0f,  -52.0f },
-    { ITEM_TYPE::ENEMY_SLOW, -2.0f,  5.0f,  -70.0f },
-    { ITEM_TYPE::FLYING,      0.0f,  8.0f,  -95.0f },
-    { ITEM_TYPE::ENEMY_BLIND, 0.0f, 11.0f, -118.0f },
-    { ITEM_TYPE::ENEMY_SLOW,  0.0f, 14.0f, -137.0f },
+    // 위치 = 지나가는 발판 윗면 + 1.5 (바운스 중 반드시 지나가는 높이)
+    { ITEM_TYPE::FLYING,       0.0f,  0.2f,   -7.0f },   // 징검다리
+    { ITEM_TYPE::ENEMY_SLOW,   2.0f, -0.6f,  -20.0f },   // 지그재그
+    { ITEM_TYPE::ENEMY_BLIND,  2.0f, -0.5f,  -30.0f },   // 화살표1 발사대
+    { ITEM_TYPE::FLYING,       0.0f,  6.9f,  -50.0f },   // 부서지는 다리 앞
+    { ITEM_TYPE::ENEMY_SLOW,   2.0f,  1.0f,  -60.0f },   // 낮은 착지 구역
+    { ITEM_TYPE::ENEMY_BLIND,  0.0f,  4.0f,  -85.0f },   // 화살표3 발사대
+    { ITEM_TYPE::FLYING,       0.0f,  9.0f, -100.0f },   // 가시 미로 앞
+    { ITEM_TYPE::ENEMY_SLOW,   0.0f,  9.0f, -115.0f },   // 가시 미로 뒤
+    { ITEM_TYPE::ENEMY_BLIND,  0.0f, 10.4f, -124.0f },   // 계단 2번째 칸
 };
