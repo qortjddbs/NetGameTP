@@ -36,6 +36,8 @@ struct NetEvent {
     char data[NET_EVENT_SIZE];          // 헤더 포함 패킷 원본
 };
 
+constexpr unsigned char NET_SERVER_DISCONNECTED = 255;
+
 void PopNetEvents(std::queue<NetEvent>& out);   // 메인 스레드: 쌓인 이벤트를 한 번에 꺼냄
 void InitNet();                       // g_csNet 초기화 (main 시작 시 1번 호출)
 
