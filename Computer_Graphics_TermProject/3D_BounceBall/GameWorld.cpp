@@ -802,12 +802,51 @@ void GameWorld::drawUI()
 	}
 
 	else {
-		glColor3f(1.0f, 1.0f, 0.0f);  // 노란색
-		glRasterPos2f(20.0f, windowHeight - 30.0f);
+		// 수신 스레드가 수정하는 정보는 잠금 안에서 복사
+		char names[MAX_PLAYER][NAME_LEN]{};
+		bool connected[MAX_PLAYER]{};
+		int myId;
 
-		std::string starText = "Stars: " + std::to_string(collectedStars_) + "/" + std::to_string(totalStars_);
-		for (char c : starText) {
-			glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, c);
+		EnterCriticalSection(&g_csNet);
+
+		memcpy(names, g_playerName, sizeof(names));
+		memcpy(connected, g_playerConnected, sizeof(connected));
+		myId = g_myId;
+
+		LeaveCriticalSection(&g_csNet);
+
+		// 플레이어마다 한 줄씩 표시
+		for (int id = 0; id < MAX_PLAYER; ++id) {
+			names[id][NAME_LEN - 1] = '\0';
+
+			char text[128]{};
+
+			if (!connected[id]) {
+				glColor3f(0.55f, 0.55f, 0.55f);
+				sprintf_s(text, sizeof(text), "Slot %d: --", id + 1);
+			}
+			else {
+				const bool isMe = (id == myId);
+				const int stars = isMe ? collectedStars_ : playerStarCount_[id];
+
+				if (isMe)
+					glColor3f(1.0f, 1.0f, 0.0f);  // 본인 노란색
+				else
+					glColor3f(1.0f, 1.0f, 1.0f);  // 상대 흰색
+
+				if (names[id][0] != '\0') {
+					sprintf_s(text, sizeof(text),"%s%s: %d / %u",names[id],isMe ? " (ME)" : "",stars,STAR_COUNT);
+				}
+				else {
+					sprintf_s(text, sizeof(text),"Player %d%s: %d / %u",id,isMe ? " (ME)" : "",stars,STAR_COUNT);
+				}
+			}
+
+			glRasterPos2f(20.0f, windowHeight - 30.0f - id * 28.0f);
+
+			for (const unsigned char* c = reinterpret_cast<const unsigned char*>(text); *c != '\0'; ++c) {
+				glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *c);
+			}
 		}
 	}
 
