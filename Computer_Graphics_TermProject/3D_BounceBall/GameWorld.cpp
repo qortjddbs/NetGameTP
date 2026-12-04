@@ -548,6 +548,14 @@ void GameWorld::reset(bool inputX)
 		<< spawnPoint_.x << ", " << spawnPoint_.y << ", " << spawnPoint_.z << ")" << std::endl;
 }
 
+// 세이브 포인트로 리스폰: 낙사할 때와 같은 동작 (별·아이템·별 개수는 유지)
+void GameWorld::respawn()
+{
+	player_.setTranslation(spawnPoint_);
+	player_.velocity_ = glm::vec3(0.0f, 0.0f, 0.0f);
+	resetBreakableBlocks();     // 부서진 블록 복구
+}
+
 void GameWorld::onStarResult(const SC_STAR_RESULT_PACKET& packet)
 {
 	const int id = packet.id;
