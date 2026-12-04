@@ -303,12 +303,6 @@ void InputHandler::handleGameKeys(unsigned char key)
 		std::cout << "Camera View: " << (gameWorld_->getThirdPersonView() ? "Third Person" : "First Person") << std::endl;
 		break;
 	}
-	case 'c':
-	case 'C':
-		gameWorld_->setGameStarted(!gameWorld_->isGameStarted());
-		std::cout << "Game " << (gameWorld_->isGameStarted() ? "Started" : "Paused") << std::endl;
-		break;
-
 	case 'x':
 	case 'X':
 		gameWorld_->reset(true);

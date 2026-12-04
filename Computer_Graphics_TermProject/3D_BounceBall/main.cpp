@@ -142,7 +142,6 @@ void main(int argc, char** argv)
 
 	std::cout << "\n=== Controls ===" << std::endl;
 	std::cout << "W/A/S/D: Move player" << std::endl;
-	std::cout << "C: Start/Pause game" << std::endl;
 	std::cout << "X: Reset game" << std::endl;
 	std::cout << "V: Toggle 1st/3rd Person View" << std::endl;
 	std::cout << "H: Toggle Depth Test" << std::endl;
