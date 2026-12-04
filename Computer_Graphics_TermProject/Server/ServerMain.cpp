@@ -14,6 +14,7 @@ enum class ServerState { LOBBY, PLAYING, END };
 ServerState g_gameState = ServerState::LOBBY;
 CRITICAL_SECTION g_csGame;
 HANDLE g_hEndEvent;							// 게임 종료 신호
+HANDLE g_hClientThread[MAX_PLAYER] = {};	// ProcessClient 스레드 핸들 (main 스레드만 사용)
 SOCKET g_listenSock = INVALID_SOCKET;		// LogicThread가 종료 시 닫아서 main의 accept을 깨움
 
 // 한 명에게 전송
@@ -777,7 +778,13 @@ int main(int argc, char* argv[])
 			closesocket(client_sock);
 		}
 		else {
-			CloseHandle(hThread);
+			// 같은 자리를 전에 쓰던 스레드가 있으면 끝날 때까지 기다린 뒤 핸들 정리
+			// (로비에서 나간 사람 자리에 새 사람이 들어온 경우)
+			if (g_hClientThread[id] != NULL) {
+				WaitForSingleObject(g_hClientThread[id], INFINITE);
+				CloseHandle(g_hClientThread[id]);
+			}
+			g_hClientThread[id] = hThread;      // 종료 때 기다리려고 보관
 		}
 	}
 
@@ -795,17 +802,27 @@ int main(int argc, char* argv[])
 		LeaveCriticalSection(&g_csSend[id]);
 	}
 
-	// 클라이언트 스레드가 다 끝날 때까지 최대 3초 대기 (0.1초마다 확인)
-	for (int wait = 0; wait < 30; ++wait) {
-		int alive = 0;
-		EnterCriticalSection(&g_csPlayers);
-		for (int id = 0; id < MAX_PLAYER; ++id) if (g_players[id].m_connect) ++alive;
-		LeaveCriticalSection(&g_csPlayers);
-		if (alive == 0) break;
-		Sleep(100);
+	// 클라이언트 스레드가 "실제로 끝날 때까지" 대기 (최대 3초)
+	HANDLE alive[MAX_PLAYER];
+	int count = 0;
+	for (int id = 0; id < MAX_PLAYER; ++id) {
+		if (g_hClientThread[id] != NULL) alive[count++] = g_hClientThread[id];
 	}
 
+	bool allEnded = true;
+	if (count > 0) {
+		DWORD r = WaitForMultipleObjects(count, alive, TRUE, 3000);   // TRUE = 전부 끝날 때까지
+		if (r == WAIT_TIMEOUT) {
+			printf("[서버] 스레드 종료 대기 시간 초과\n");
+			allEnded = false;
+		}
+	}
+	for (int i = 0; i < count; ++i) CloseHandle(alive[i]);
+
 	printf("[서버] 종료\n");
+
+	// 아직 도는 스레드가 있으면 잠금을 지우지 않음 (프로세스가 끝나면 OS가 정리)
+	if (!allEnded) return 0;
 
 	// 정리
 	// 모든 스레드가 종료된 뒤 잠금 객체를 정리
