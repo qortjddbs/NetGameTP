@@ -306,6 +306,70 @@ void GameWorld::drawTitleScreen()
 	glEnable(GL_DEPTH_TEST);
 }
 
+void GameWorld::drawDisconnectedScreen()
+{
+	GLint oldProgram = 0;
+	GLint oldMatrixMode = 0;
+
+	glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram);
+	glGetIntegerv(GL_MATRIX_MODE, &oldMatrixMode);
+
+	glPushAttrib(GL_ALL_ATTRIB_BITS);
+	glUseProgram(0);
+
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_LIGHTING);
+	glDisable(GL_TEXTURE_2D);
+	glDisable(GL_CULL_FACE);
+	glDisable(GL_BLEND);
+	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+	glMatrixMode(GL_PROJECTION);
+	glPushMatrix();
+	glLoadIdentity();
+	gluOrtho2D(0, 800, 0, 600);
+
+	glMatrixMode(GL_MODELVIEW);
+	glPushMatrix();
+	glLoadIdentity();
+
+	// 배경
+	glColor3f(0.08f, 0.10f, 0.16f);
+	glBegin(GL_QUADS);
+	glVertex2f(0, 0);
+	glVertex2f(800, 0);
+	glVertex2f(800, 600);
+	glVertex2f(0, 600);
+	glEnd();
+
+	auto drawText = [](float x, float y, const char* text) {
+		glRasterPos2f(x, y);
+
+		for (const unsigned char* c =
+			reinterpret_cast<const unsigned char*>(text);
+			*c != '\0'; ++c) {
+			glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, *c);
+		}
+		};
+
+	glColor3f(1.0f, 0.4f, 0.4f);
+	drawText(180, 350, "SERVER DISCONNECTED");
+
+	glColor3f(1.0f, 1.0f, 1.0f);
+	drawText(180, 290, "Game stopped.");
+	drawText(180, 250, "Press Q to quit.");
+
+	glMatrixMode(GL_MODELVIEW);
+	glPopMatrix();
+
+	glMatrixMode(GL_PROJECTION);
+	glPopMatrix();
+
+	glPopAttrib();
+	glUseProgram(static_cast<GLuint>(oldProgram));
+	glMatrixMode(static_cast<GLenum>(oldMatrixMode));
+}
+
 void GameWorld::drawEndingScreen()
 {
 	// 닉네임은 공유 데이터이므로 잠금 안에서 복사
@@ -626,6 +690,13 @@ void GameWorld::onItemResult(const SC_ITEM_RESULT_PACKET& packet)
 
 void GameWorld::update(float deltaTime)
 {
+	processNetEvents();
+
+	// 연결이 끊겼으면 물리·충돌·효과 업데이트 중단
+	if (gameState_ == GameState::DISCONNECTED)
+		return;
+
+
 	// 타이틀: 로그인 응답 확인 (창이 멈추지 않도록 대기 시간 0)
 	if (gameState_ == GameState::TITLE && waitingLogin_) {
 		if (WaitForSingleObject(g_hLoginEvent, 0) == WAIT_OBJECT_0) {
@@ -702,6 +773,11 @@ void GameWorld::update(float deltaTime)
 
 void GameWorld::draw()
 {
+	if (gameState_ == GameState::DISCONNECTED) {
+		drawDisconnectedScreen();
+		return;
+	}
+
 	// 타이틀 화면이면 타이틀만 그리기
 	if (gameState_ == GameState::TITLE) {
 		drawTitleScreen();
@@ -1593,6 +1669,19 @@ void GameWorld::processNetEvents()
 			// 이탈 고스트 제거
 			std::cout << "[EVENT] leave" << std::endl;
 			break;
+		case NET_SERVER_DISCONNECTED:
+		{
+			// 정상 경기 종료로 순위표가 열린 경우에는 유지
+			// 의도적으로 연결을 닫은 오프라인 상태도 제외
+			if (g_sock != INVALID_SOCKET &&
+				gameState_ != GameState::ENDING) {
+				gameStarted_ = false;
+				gameState_ = GameState::DISCONNECTED;
+
+				printf("[Game] 서버 연결 끊김: 게임 진행 중단\n");
+			}
+			break;
+		}
 		}
 		events.pop();
 	}

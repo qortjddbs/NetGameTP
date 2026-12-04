@@ -50,6 +50,12 @@ void InputHandler::handleKeyboard(unsigned char key, int x, int y)
 
 	GameState state = gameWorld_->getGameState();             // 기존에 상태 읽던 줄
 
+	if (state == GameState::DISCONNECTED) {
+		if (key == 'q' || key == 'Q')
+			exit(0);
+
+		return;
+	}
 	// 타이틀: 모든 키를 IP/닉네임 입력으로 넘김
 	if (state == GameState::TITLE) {
 		if (key == 27) exit(0);      // Esc 종료

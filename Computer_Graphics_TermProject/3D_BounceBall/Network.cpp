@@ -32,6 +32,13 @@ void InitNet()  // 필요한 초기화 작업이 생기면 여기에 추가
 
 bool ConnectServer(const char* ip)
 {
+    // 재접속 시 이전 연결의 이벤트 제거
+    std::queue<NetEvent> oldEvents;
+
+    EnterCriticalSection(&g_csNet);
+    g_eventQueue.swap(oldEvents);
+    LeaveCriticalSection(&g_csNet);
+
     WSADATA wsa;
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
         printf("WSAStartup failed\n");
@@ -125,10 +132,18 @@ DWORD WINAPI ClientRecvThread(LPVOID arg)
    char buf[RECV_BUF_SIZE];
 
    while (true) {
-        if (!RecvPacket(buf)) {
+       if (!RecvPacket(buf)) {
            printf("Disconnected from server\n");
+
+           NetEvent event{};
+           event.type = NET_SERVER_DISCONNECTED;
+
+           EnterCriticalSection(&g_csNet);
+           g_eventQueue.push(event);
+           LeaveCriticalSection(&g_csNet);
+
            break;
-        }
+       }
         ProcessServerPacket(buf);
    }
    return 0;

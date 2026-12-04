@@ -14,7 +14,8 @@ enum class GameState {
 	LOBBY,
 	COUNTDOWN,
 	PLAYING,
-	ENDING
+	ENDING,
+	DISCONNECTED
 };
 
 class GameWorld
@@ -128,6 +129,7 @@ private:
 	bool loadEndingTexture(const char* filepath);
 	void drawTitleScreen();
 	void drawEndingScreen();
+	void drawDisconnectedScreen();
 	void drawLobby();
 	void initGhosts();
 	void drawGhosts();
