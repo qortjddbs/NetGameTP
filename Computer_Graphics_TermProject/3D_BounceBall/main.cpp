@@ -102,36 +102,7 @@ char* filetobuf(const char* file)
 void main(int argc, char** argv)
 {
 	InitNet();
-
-	char name[NAME_LEN] = {};
-	printf("Nickname: ");
-	scanf_s("%15s", name, (unsigned)sizeof(name));
-
-	char ip[32] = {};
-	while (true) {
-		printf("Server IP (0: offline): ");
-		scanf_s("%31s", ip, (unsigned)sizeof(ip));
-
-		if (strcmp(ip, "0") == 0) {
-			printf("Offline mode\n");
-			break;
-		}
-
-		if (!ConnectServer(ip)) {
-			printf("Check that the server is running and the IP is correct.\n");
-			continue;
-		}
-
-		SendLogin(name);
-		if (WaitForSingleObject(g_hLoginEvent, 3000) == WAIT_OBJECT_0) {
-			printf("Login OK (id=%d)\n", g_myId);
-			break;
-		}
-
-		printf("Login timeout (server full or no response)\n");
-		CloseNet();
-	}
-
+	atexit(CloseNet);
 
 	glutInit(&argc, argv);
 	glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA | GLUT_DEPTH);

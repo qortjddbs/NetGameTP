@@ -48,7 +48,14 @@ void InputHandler::handleKeyboard(unsigned char key, int x, int y)
 		return;
 	}
 
-	GameState state = gameWorld_->getGameState();
+	GameState state = gameWorld_->getGameState();             // 기존에 상태 읽던 줄
+
+	// 타이틀: 모든 키를 IP/닉네임 입력으로 넘김
+	if (state == GameState::TITLE) {
+		if (key == 27) exit(0);      // Esc 종료
+		gameWorld_->onTitleKey(key);
+		return;
+	}
 
 	// 타이틀 / 로비: 아직 맵에 들어가기 전
 	if (state == GameState::TITLE || state == GameState::LOBBY) {

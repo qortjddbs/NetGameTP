@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <mmsystem.h>
 #include <string>
+#include <cctype>
 #include "stb_image.h"
 #include "MapData.h"
 #pragma comment(lib, "winmm.lib")
@@ -617,6 +618,20 @@ void GameWorld::onItemResult(const SC_ITEM_RESULT_PACKET& packet)
 
 void GameWorld::update(float deltaTime)
 {
+	// 타이틀: 로그인 응답 확인 (창이 멈추지 않도록 대기 시간 0)
+	if (gameState_ == GameState::TITLE && waitingLogin_) {
+		if (WaitForSingleObject(g_hLoginEvent, 0) == WAIT_OBJECT_0) {
+			waitingLogin_ = false;
+			titleMsg_.clear();
+			enterLobby();
+		}
+		else if (GetTickCount() - loginStartTime_ > 3000) {
+			waitingLogin_ = false;
+			CloseNet();
+			titleMsg_ = "Login timeout (server full?)";
+		}
+	}
+
 	processNetEvents();
 
 	// 서버에서 SC_GAME_START를 받았으면 카운트다운 시작
@@ -682,6 +697,7 @@ void GameWorld::draw()
 	// 타이틀 화면이면 타이틀만 그리기
 	if (gameState_ == GameState::TITLE) {
 		drawTitleScreen();
+		drawTitleInput();
 		return;
 	}
 
@@ -1572,4 +1588,108 @@ void GameWorld::processNetEvents()
 		}
 		events.pop();
 	}
+}
+
+// 타이틀 키 입력
+void GameWorld::onTitleKey(unsigned char key)
+{
+	if (waitingLogin_) return;                       // 로그인 대기 중엔 입력 무시
+
+	std::string& field = (inputField_ == 0) ? inputIp_ : inputName_;
+
+	if (key == '\t') { inputField_ = 1 - inputField_; return; }
+	if (key == '\b') { if (!field.empty()) field.pop_back(); return; }
+	if (key == '\r') { tryConnect(); return; }
+
+	if (inputField_ == 0) {                          // IP: 숫자와 점만
+		if ((isdigit(key) || key == '.') && field.size() < 15) field += key;
+	}
+	else {                                           // 닉네임: 영문, 숫자, _
+		if ((isalnum(key) || key == '_') && field.size() < NAME_LEN - 1) field += key;
+	}
+}
+
+static void DrawStroke(float x, float y, float s, const std::string& text)
+{
+	glPushMatrix();
+	glTranslatef(x, y, 0.0f);
+	glScalef(s, s, 1.0f);
+	for (char c : text) glutStrokeCharacter(GLUT_STROKE_MONO_ROMAN, c);
+	glPopMatrix();
+}
+
+void GameWorld::drawTitleInput()
+{
+	float w = (float)glutGet(GLUT_WINDOW_WIDTH);
+	float h = (float)glutGet(GLUT_WINDOW_HEIGHT);
+	float s = h * 0.00022f;                  // 글자 배율 (창 높이 비례)
+	float lineH = 150.0f * s;
+	float bw = w * 0.45f, bh = lineH * 4.6f;
+	float bx = (w - bw) * 0.5f, by = h * 0.12f;
+
+	glUseProgram(0);
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_LIGHTING);
+	glDisable(GL_TEXTURE_2D);
+
+	glMatrixMode(GL_PROJECTION); glPushMatrix(); glLoadIdentity();
+	gluOrtho2D(0, w, 0, h);
+	glMatrixMode(GL_MODELVIEW);  glPushMatrix(); glLoadIdentity();
+
+	// 반투명 판
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glColor4f(0.0f, 0.0f, 0.0f, 0.6f);
+	glBegin(GL_QUADS);
+	glVertex2f(bx, by); glVertex2f(bx + bw, by);
+	glVertex2f(bx + bw, by + bh); glVertex2f(bx, by + bh);
+	glEnd();
+	glDisable(GL_BLEND);
+
+	bool blink = (GetTickCount() / 500) % 2 == 0;    // 0.5초마다 커서 깜빡임
+	float tx = bx + lineH * 0.5f;
+	float ty = by + bh - lineH * 1.2f;
+
+	glLineWidth(3.0f);
+	if (inputField_ == 0) glColor3f(1, 1, 0); else glColor3f(1, 1, 1);
+	DrawStroke(tx, ty, s, "IP   : " + inputIp_ + (inputField_ == 0 && blink ? "_" : ""));
+
+	if (inputField_ == 1) glColor3f(1, 1, 0); else glColor3f(1, 1, 1);
+	DrawStroke(tx, ty - lineH, s, "NAME : " + inputName_ + (inputField_ == 1 && blink ? "_" : ""));
+
+	glColor3f(0.7f, 0.7f, 0.7f);
+	DrawStroke(tx, ty - lineH * 2, s * 0.6f, "[Tab] switch  [Enter] connect  (IP 0 = offline)");
+
+	if (!titleMsg_.empty()) {
+		glColor3f(1.0f, 0.4f, 0.4f);
+		DrawStroke(tx, ty - lineH * 3, s * 0.7f, titleMsg_);
+	}
+	glLineWidth(1.0f);
+
+	glMatrixMode(GL_PROJECTION); glPopMatrix();
+	glMatrixMode(GL_MODELVIEW);  glPopMatrix();
+	glEnable(GL_DEPTH_TEST);
+}
+
+// Enter: 접속 시도
+void GameWorld::tryConnect()
+{
+	if (inputIp_ == "0") {                           // 오프라인
+		titleMsg_.clear();
+		enterLobby();
+		return;
+	}
+	if (inputName_.empty()) {
+		titleMsg_ = "Enter a nickname";
+		inputField_ = 1;
+		return;
+	}
+	if (!ConnectServer(inputIp_.c_str())) {
+		titleMsg_ = "Connection failed. Check IP / server.";
+		return;
+	}
+	SendLogin(inputName_.c_str());
+	waitingLogin_ = true;
+	loginStartTime_ = GetTickCount();
+	titleMsg_ = "Logging in...";
 }
